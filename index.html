@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker Container Launch Pad</title>
+<style>
+    :root {
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --border: #cbd5e1;
+        --image: #2563eb;
+        --container: #f97316;
+        --folder: #16a34a;
+        --browser: #7c3aed;
+        --soft-image: #dbeafe;
+        --soft-container: #ffedd5;
+        --soft-folder: #dcfce7;
+        --soft-browser: #ede9fe;
+        --warning: #f59e0b;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        padding: 18px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 920px;
+        margin: 0 auto;
+        background: var(--panel);
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 4px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    h3 {
+        margin: 0;
+        text-align: center;
+        color: #1e293b;
+    }
+
+    .subtitle {
+        margin: 6px 0 14px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.95rem;
+    }
+
+    .stage {
+        position: relative;
+        height: 355px;
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        background:
+            radial-gradient(circle at 12% 20%, rgba(37, 99, 235, 0.13), transparent 28%),
+            radial-gradient(circle at 48% 18%, rgba(249, 115, 22, 0.13), transparent 28%),
+            radial-gradient(circle at 84% 20%, rgba(22, 163, 74, 0.13), transparent 28%),
+            linear-gradient(180deg, #f8fafc, #eef2ff);
+        overflow: hidden;
+    }
+
+    .node {
+        position: absolute;
+        top: 70px;
+        width: 155px;
+        height: 150px;
+        border-radius: 20px;
+        border: 3px solid var(--border);
+        background: white;
+        box-shadow: 0 8px 14px rgba(15, 23, 42, 0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-align: center;
+        transition: all 0.4s ease;
+    }
+
+    .emoji {
+        font-size: 2.9rem;
+        line-height: 1;
+    }
+
+    .title {
+        font-weight: 800;
+        font-size: 0.95rem;
+    }
+
+    .small {
+        font-size: 0.76rem;
+        color: var(--muted);
+        padding: 0 8px;
+    }
+
+    #image {
+        left: 45px;
+    }
+
+    #container-node {
+        left: 280px;
+    }
+
+    #browser {
+        left: 515px;
+    }
+
+    #folder {
+        left: 730px;
+        top: 210px;
+        width: 140px;
+        height: 105px;
+    }
+
+    .node.image.active {
+        border-color: var(--image);
+        background: var(--soft-image);
+        box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.15);
+    }
+
+    .node.container-node.active {
+        border-color: var(--container);
+        background: var(--soft-container);
+        box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.16);
+    }
+
+    .node.browser.active {
+        border-color: var(--browser);
+        background: var(--soft-browser);
+        box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.15);
+    }
+
+    .node.folder.active {
+        border-color: var(--folder);
+        background: var(--soft-folder);
+        box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.15);
+    }
+
+    .wire {
+        position: absolute;
+        height: 7px;
+        background: #cbd5e1;
+        border-radius: 999px;
+        opacity: 0.55;
+        transition: all 0.45s ease;
+    }
+
+    .wire.active {
+        opacity: 1;
+        box-shadow: 0 0 14px rgba(37, 99, 235, 0.28);
+    }
+
+    #wire-image-container {
+        left: 198px;
+        top: 144px;
+        width: 84px;
+    }
+
+    #wire-image-container.active {
+        background: linear-gradient(90deg, var(--image), var(--container));
+    }
+
+    #wire-container-browser {
+        left: 433px;
+        top: 144px;
+        width: 84px;
+    }
+
+    #wire-container-browser.active {
+        background: linear-gradient(90deg, var(--container), var(--browser));
+    }
+
+    #wire-container-folder {
+        left: 427px;
+        top: 225px;
+        width: 320px;
+        transform: rotate(14deg);
+        transform-origin: left center;
+    }
+
+    #wire-container-folder.active {
+        background: linear-gradient(90deg, var(--container), var(--folder));
+    }
+
+    .box {
+        position: absolute;
+        width: 56px;
+        height: 44px;
+        border-radius: 9px;
+        background: #fed7aa;
+        border: 2px solid var(--container);
+        left: 92px;
+        top: 235px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        box-shadow: 0 8px 12px rgba(15, 23, 42, 0.14);
+        opacity: 0;
+        transform: scale(0.8);
+        transition: all 0.6s ease;
+        z-index: 10;
+    }
+
+    .box.show {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .box.to-container {
+        left: 330px;
+        top: 235px;
+    }
+
+    .box.to-browser {
+        left: 560px;
+        top: 235px;
+    }
+
+    .badge {
+        position: absolute;
+        padding: 7px 11px;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: 0.82rem;
+        opacity: 0;
+        transform: translateY(8px) scale(0.9);
+        transition: all 0.35s ease;
+        z-index: 20;
+    }
+
+    .badge.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    #volume-badge {
+        right: 40px;
+        top: 52px;
+        background: #dcfce7;
+        color: #166534;
+        border: 2px solid #86efac;
+    }
+
+    #port-badge {
+        left: 510px;
+        top: 35px;
+        background: #ede9fe;
+        color: #5b21b6;
+        border: 2px solid #c4b5fd;
+    }
+
+    #stop-badge {
+        left: 50%;
+        top: 292px;
+        transform: translateX(-50%) scale(0.9);
+        background: #fef3c7;
+        color: #92400e;
+        border: 2px solid #fcd34d;
+    }
+
+    #stop-badge.show {
+        transform: translateX(-50%) scale(1);
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    button {
+        border: none;
+        border-radius: 9px;
+        padding: 10px 13px;
+        font-weight: 800;
+        cursor: pointer;
+        background: #e2e8f0;
+        color: #334155;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    button:hover {
+        transform: translateY(-1px);
+        background: #cbd5e1;
+    }
+
+    button.active {
+        color: white;
+    }
+
+    #btn-pull.active {
+        background: var(--image);
+    }
+
+    #btn-run.active {
+        background: var(--container);
+    }
+
+    #btn-volume.active {
+        background: var(--folder);
+    }
+
+    #btn-port.active {
+        background: var(--browser);
+    }
+
+    #btn-stop.active {
+        background: var(--warning);
+        color: #1f2937;
+    }
+
+    #btn-reset.active {
+        background: #475569;
+    }
+
+    .explanation {
+        margin-top: 14px;
+        min-height: 64px;
+        padding: 13px 15px;
+        border-left: 4px solid #0284c7;
+        border-radius: 8px;
+        background: #e0f2fe;
+        color: #075985;
+        line-height: 1.45;
+        font-size: 0.95rem;
+    }
+
+    code {
+        background: rgba(15, 23, 42, 0.08);
+        padding: 1px 5px;
+        border-radius: 5px;
+    }
+
+    @media (max-width: 850px) {
+        .stage {
+            height: 720px;
+        }
+
+        .node {
+            left: 50% !important;
+            transform: translateX(-50%);
+            width: 230px;
+            height: 110px;
+            flex-direction: row;
+        }
+
+        #image { top: 25px; }
+        #container-node { top: 165px; }
+        #browser { top: 305px; }
+        #folder { top: 445px; height: 110px; }
+
+        .wire,
+        .box {
+            display: none;
+        }
+
+        #volume-badge {
+            top: 575px;
+            right: 50%;
+            transform: translateX(50%);
+        }
+
+        #volume-badge.show {
+            transform: translateX(50%);
+        }
+
+        #port-badge {
+            top: 615px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #port-badge.show {
+            transform: translateX(-50%);
+        }
+
+        #stop-badge {
+            top: 650px;
+        }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h3>Docker Container Launch Pad</h3>
+    <p class="subtitle">Launch a reproducible environment and see what is temporary and what persists.</p>
+
+    <div class="stage">
+        <div class="node image" id="image">
+            <div class="emoji">📦</div>
+            <div>
+                <div class="title">Docker Image</div>
+                <div class="small">frozen recipe</div>
+            </div>
+        </div>
+
+        <div class="wire" id="wire-image-container"></div>
+
+        <div class="node container-node" id="container-node">
+            <div class="emoji">🚢</div>
+            <div>
+                <div class="title">Container</div>
+                <div class="small">running environment</div>
+            </div>
+        </div>
+
+        <div class="wire" id="wire-container-browser"></div>
+
+        <div class="node browser" id="browser">
+            <div class="emoji">🌐</div>
+            <div>
+                <div class="title">JupyterLab</div>
+                <div class="small">opened through port 8888</div>
+            </div>
+        </div>
+
+        <div class="wire" id="wire-container-folder"></div>
+
+        <div class="node folder" id="folder">
+            <div class="emoji">📁</div>
+            <div>
+                <div class="title">Your Folder</div>
+                <div class="small">persistent files</div>
+            </div>
+        </div>
+
+        <div class="box" id="box">🐳</div>
+
+        <div class="badge" id="volume-badge">volume mounted ✓</div>
+        <div class="badge" id="port-badge">port mapped ✓</div>
+        <div class="badge" id="stop-badge">container stopped; files remain</div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-pull" onclick="setStep('pull')">1. Pull image</button>
+        <button id="btn-run" onclick="setStep('run')">2. Run container</button>
+        <button id="btn-volume" onclick="setStep('volume')">3. Mount folder</button>
+        <button id="btn-port" onclick="setStep('port')">4. Map port</button>
+        <button id="btn-stop" onclick="setStep('stop')">5. Stop container</button>
+        <button id="btn-reset" onclick="setStep('reset')">Reset</button>
+    </div>
+
+    <div class="explanation" id="explanation">
+        <b>Pull image:</b> Download a ready-made image. It is the frozen recipe for the environment.
+    </div>
+</div>
+
+<script>
+const nodes = {
+    image: document.getElementById("image"),
+    container: document.getElementById("container-node"),
+    browser: document.getElementById("browser"),
+    folder: document.getElementById("folder")
+};
+
+const wires = {
+    imageContainer: document.getElementById("wire-image-container"),
+    containerBrowser: document.getElementById("wire-container-browser"),
+    containerFolder: document.getElementById("wire-container-folder")
+};
+
+const buttons = {
+    pull: document.getElementById("btn-pull"),
+    run: document.getElementById("btn-run"),
+    volume: document.getElementById("btn-volume"),
+    port: document.getElementById("btn-port"),
+    stop: document.getElementById("btn-stop"),
+    reset: document.getElementById("btn-reset")
+};
+
+const box = document.getElementById("box");
+const volumeBadge = document.getElementById("volume-badge");
+const portBadge = document.getElementById("port-badge");
+const stopBadge = document.getElementById("stop-badge");
+const explanation = document.getElementById("explanation");
+
+function clearButtons() {
+    Object.values(buttons).forEach(button => button.classList.remove("active"));
+}
+
+function resetVisuals() {
+    Object.values(nodes).forEach(node => node.classList.remove("active"));
+    Object.values(wires).forEach(wire => wire.classList.remove("active"));
+    box.className = "box";
+    volumeBadge.classList.remove("show");
+    portBadge.classList.remove("show");
+    stopBadge.classList.remove("show");
+}
+
+function setStep(step) {
+    clearButtons();
+
+    if (step === "reset") {
+        buttons.reset.classList.add("active");
+        resetVisuals();
+        explanation.innerHTML = "<b>Reset:</b> Start again. First pull an image, then run it as a container.";
+        return;
+    }
+
+    buttons[step].classList.add("active");
+
+    if (step === "pull") {
+        resetVisuals();
+        nodes.image.classList.add("active");
+        box.classList.add("show");
+        explanation.innerHTML = "<b>Pull image:</b> Docker downloads a ready-made image. The image is a fixed recipe and does not change when you run it.";
+    }
+
+    if (step === "run") {
+        resetVisuals();
+        nodes.image.classList.add("active");
+        nodes.container.classList.add("active");
+        wires.imageContainer.classList.add("active");
+        box.classList.add("show", "to-container");
+        explanation.innerHTML = "<b>Run container:</b> Docker starts a container from the image. The container is the temporary running environment.";
+    }
+
+    if (step === "volume") {
+        resetVisuals();
+        nodes.image.classList.add("active");
+        nodes.container.classList.add("active");
+        nodes.folder.classList.add("active");
+        wires.imageContainer.classList.add("active");
+        wires.containerFolder.classList.add("active");
+        box.classList.add("show", "to-container");
+        volumeBadge.classList.add("show");
+        explanation.innerHTML = "<b>Mount folder:</b> A volume connects your project folder to the container. Work saved there remains on your own computer.";
+    }
+
+    if (step === "port") {
+        resetVisuals();
+        nodes.image.classList.add("active");
+        nodes.container.classList.add("active");
+        nodes.folder.classList.add("active");
+        nodes.browser.classList.add("active");
+        wires.imageContainer.classList.add("active");
+        wires.containerFolder.classList.add("active");
+        wires.containerBrowser.classList.add("active");
+        box.classList.add("show", "to-browser");
+        volumeBadge.classList.add("show");
+        portBadge.classList.add("show");
+        explanation.innerHTML = "<b>Map port:</b> Port mapping lets your browser reach JupyterLab running inside the container, for example through <code>127.0.0.1:8888</code>.";
+    }
+
+    if (step === "stop") {
+        resetVisuals();
+        nodes.image.classList.add("active");
+        nodes.folder.classList.add("active");
+        volumeBadge.classList.add("show");
+        stopBadge.classList.add("show");
+        explanation.innerHTML = "<b>Stop container:</b> The running container is gone, but files in the mounted folder are still safe on your computer.";
+    }
+}
+
+setStep("pull");
+</script>
+</body>
+</html>
